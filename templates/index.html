@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OnSpotMP3 - YouTube to MP3 Converter</title>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #070d10; color: #e6f1f2; margin: 0; padding: 48px 24px; }
+    .box { max-width: 760px; margin: 0 auto; background: #0c1519; border: 1px solid #1e3a40; padding: 24px; }
+    input, select { padding: 12px; background: #070d10; color: #e6f1f2; border: 1px solid #1e3a40; }
+    .row { display: flex; gap: 10px; margin: 12px 0; flex-wrap: wrap; }
+    input { flex: 1 1 320px; }
+    button { padding: 12px 18px; background: #14b8a6; color: #041012; border: 0; font-weight: 700; cursor: pointer; }
+    button.secondary { background: #13282e; color: #e6f1f2; border: 1px solid #1e3a40; }
+    #meta { margin-top: 16px; padding-top: 14px; border-top: 1px solid #1e3a40; display: none; }
+    #status { margin-top: 14px; color: #2dd4bf; }
+  </style>
+</head>
+<body>
+  <div class="box">
+    <h1>OnSpotMP3</h1>
+    <form id="convert-form">
+      <div class="row">
+        <input id="yt-url" type="url" placeholder="Paste YouTube link" required />
+        <button type="submit">Get formats</button>
+      </div>
+    </form>
+    <div id="meta">
+      <div id="video-title" style="font-weight:700;margin-bottom:10px;"></div>
+      <div class="row">
+        <select id="bitrate">
+          <option value="128">128 kbps</option>
+          <option value="192" selected>192 kbps</option>
+          <option value="320">320 kbps</option>
+        </select>
+        <button type="button" class="secondary" id="download-btn">Download MP3</button>
+      </div>
+    </div>
+    <div id="status"></div>
+  </div>
+  <script>
+    const form = document.getElementById("convert-form");
+    const input = document.getElementById("yt-url");
+    const meta = document.getElementById("meta");
+    const titleEl = document.getElementById("video-title");
+    const bitrateEl = document.getElementById("bitrate");
+    const downloadBtn = document.getElementById("download-btn");
+    const statusEl = document.getElementById("status");
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      statusEl.textContent = "Fetching video metadata...";
+      meta.style.display = "none";
+      const res = await fetch("/api/formats", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ url: input.value.trim() }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        statusEl.textContent = data.error || "Failed to fetch metadata.";
+        return;
+      }
+      titleEl.textContent = data.title;
+      meta.style.display = "block";
+      statusEl.textContent = "Ready to convert.";
+    });
+
+    downloadBtn.addEventListener("click", async () => {
+      statusEl.textContent = "Converting to MP3 with FFmpeg...";
+      const res = await fetch("/api/download", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ url: input.value.trim(), bitrate: bitrateEl.value }),
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        statusEl.textContent = err.error || "Download failed.";
+        return;
+      }
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "onspotmp3-track.mp3";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      statusEl.textContent = "MP3 downloaded.";
+    });
+  </script>
+</body>
+</html>

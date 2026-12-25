@@ -1,4 +1,5 @@
-﻿import re
+﻿import os
+import re
 import uuid
 from pathlib import Path
 from flask import Flask, jsonify, render_template, request, send_file
@@ -10,7 +11,13 @@ BASE_DIR = Path(__file__).resolve().parent
 DOWNLOAD_DIR = BASE_DIR / "downloads"
 DOWNLOAD_DIR.mkdir(exist_ok=True)
 
-FFMPEG_BIN = r"C:\Users\dell\AppData\Local\Microsoft\WinGet\Packages\Gyan.FFmpeg_Microsoft.Winget.Source_8wekyb3d8bbwe\ffmpeg-9.1-full_build\bin"
+DEFAULT_FFMPEG_BIN = (
+    r"C:\Users\dell\AppData\Local\Microsoft\WinGet\Packages"
+    r"\Gyan.FFmpeg_Microsoft.Winget.Source_8wekyb3d8bbwe\ffmpeg-9.1-full-build\bin"
+)
+FFMPEG_BIN = os.environ.get("FFMPEG_BIN") or (
+    DEFAULT_FFMPEG_BIN if Path(DEFAULT_FFMPEG_BIN).exists() else None
+)
 
 YOUTUBE_URL_RE = re.compile(
     r"^https?://(www\.)?(youtube\.com/(watch\?v=|shorts/)|youtu\.be/)[\w\-]+",
@@ -82,7 +89,6 @@ def download_mp3():
         "outtmpl": out_template,
         "quiet": True,
         "no_warnings": True,
-        "ffmpeg_location": FFMPEG_BIN,
         "js_runtimes": {"deno": {}},
         "remote_components": ["ejs:github"],
         "postprocessors": [
@@ -93,11 +99,15 @@ def download_mp3():
             }
         ],
     }
+    if FFMPEG_BIN:
+        ydl_opts["ffmpeg_location"] = FFMPEG_BIN
 
     try:
         with yt_dlp.YoutubeDL(ydl_opts) as ydl:
             info = ydl.extract_info(url, download=True)
     except Exception as exc:
+        for leftover in DOWNLOAD_DIR.glob(f"{job_id}.*"):
+            leftover.unlink(missing_ok=True)
         return jsonify({"error": f"Conversion failed: {clean_error(exc)}"}), 500
 
     mp3_path = DOWNLOAD_DIR / f"{job_id}.mp3"

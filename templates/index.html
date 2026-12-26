@@ -344,6 +344,7 @@
     <section class="card">
       <div class="input-row">
         <input id="urlInput" type="url" placeholder="Paste a YouTube, Shorts, or youtu.be link..." autocomplete="off" />
+        <button id="clearBtn" class="btn-ghost" type="button" aria-label="Clear URL">×</button>
         <button id="inspectBtn" class="btn-ghost" type="button">Inspect</button>
       </div>
 
@@ -388,6 +389,7 @@
 
   <script>
     const urlInput = document.getElementById("urlInput");
+    const clearBtn = document.getElementById("clearBtn");
     const inspectBtn = document.getElementById("inspectBtn");
     const downloadBtn = document.getElementById("downloadBtn");
     const bitrateButtons = [...document.querySelectorAll(".bitrate-btn")];
@@ -422,11 +424,35 @@
       return `${mins}:${secs}`;
     }
 
+    async function readJsonSafe(res) {
+      const text = await res.text();
+      try {
+        return JSON.parse(text);
+      } catch {
+        return { error: `Server returned status ${res.status}.` };
+      }
+    }
+
+    clearBtn.addEventListener("click", () => {
+      urlInput.value = "";
+      metaCard.classList.remove("show");
+      setStatus("Ready. Paste a link to preview or convert.", "idle");
+      urlInput.focus();
+    });
+
+    urlInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        inspectBtn.click();
+      }
+    });
+
     inspectBtn.addEventListener("click", async () => {
       const url = urlInput.value.trim();
       if (!url) return setStatus("Paste a YouTube URL first.", "error");
 
       inspectBtn.disabled = true;
+      clearBtn.disabled = true;
       setStatus("Fetching metadata...", "busy");
 
       try {
@@ -435,7 +461,7 @@
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ url }),
         });
-        const data = await res.json();
+        const data = await readJsonSafe(res);
         if (!res.ok) throw new Error(data.error || "Could not fetch metadata.");
 
         metaTitle.textContent = data.title;
@@ -448,6 +474,7 @@
         setStatus(err.message, "error");
       } finally {
         inspectBtn.disabled = false;
+        clearBtn.disabled = false;
       }
     });
 
@@ -457,6 +484,7 @@
 
       downloadBtn.disabled = true;
       inspectBtn.disabled = true;
+      clearBtn.disabled = true;
       setStatus(`Extracting and encoding ${selectedBitrate} kbps MP3...`, "busy");
 
       try {
@@ -467,7 +495,7 @@
         });
 
         if (!res.ok) {
-          const data = await res.json().catch(() => ({}));
+          const data = await readJsonSafe(res);
           throw new Error(data.error || "Conversion failed.");
         }
 
@@ -491,6 +519,7 @@
       } finally {
         downloadBtn.disabled = false;
         inspectBtn.disabled = false;
+        clearBtn.disabled = false;
       }
     });
   </script>

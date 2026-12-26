@@ -1,93 +1,415 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>OnSpotMP3 - YouTube to MP3 Converter</title>
+  <title>OnSpotMP3 — Studio Audio Extractor</title>
   <style>
-    body { font-family: system-ui, sans-serif; background: #070d10; color: #e6f1f2; margin: 0; padding: 48px 24px; }
-    .box { max-width: 760px; margin: 0 auto; background: #0c1519; border: 1px solid #1e3a40; padding: 24px; }
-    input, select { padding: 12px; background: #070d10; color: #e6f1f2; border: 1px solid #1e3a40; }
-    .row { display: flex; gap: 10px; margin: 12px 0; flex-wrap: wrap; }
-    input { flex: 1 1 320px; }
-    button { padding: 12px 18px; background: #14b8a6; color: #041012; border: 0; font-weight: 700; cursor: pointer; }
-    button.secondary { background: #13282e; color: #e6f1f2; border: 1px solid #1e3a40; }
-    #meta { margin-top: 16px; padding-top: 14px; border-top: 1px solid #1e3a40; display: none; }
-    #status { margin-top: 14px; color: #2dd4bf; }
+    :root {
+      --bg: #090d16;
+      --surface: rgba(17, 24, 39, 0.86);
+      --surface-2: rgba(255, 255, 255, 0.04);
+      --border: rgba(255, 255, 255, 0.1);
+      --text: #f3f6fb;
+      --muted: #9aa6bd;
+      --accent: #22d3ee;
+      --accent-2: #34d399;
+      --danger: #fb7185;
+      --radius: 20px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(900px 500px at 15% -10%, rgba(34, 211, 238, 0.16), transparent 60%),
+        radial-gradient(700px 450px at 90% 10%, rgba(52, 211, 153, 0.12), transparent 60%),
+        var(--bg);
+      display: grid;
+      place-items: center;
+      padding: 28px 16px;
+      overflow-x: hidden;
+    }
+
+    .shell {
+      width: 100%;
+      max-width: 640px;
+      animation: rise 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    @keyframes rise {
+      from { opacity: 0; transform: translateY(16px) scale(0.99); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .logo {
+      width: 42px;
+      height: 42px;
+      border-radius: 13px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      display: grid;
+      place-items: center;
+      color: #051018;
+      font-weight: 800;
+      font-size: 18px;
+      box-shadow: 0 10px 30px rgba(34, 211, 238, 0.25);
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.25rem;
+      letter-spacing: -0.02em;
+    }
+
+    .subtitle {
+      margin: 2px 0 0;
+      color: var(--muted);
+      font-size: 0.86rem;
+    }
+
+    .pill {
+      font-size: 0.75rem;
+      color: var(--accent-2);
+      background: rgba(52, 211, 153, 0.1);
+      border: 1px solid rgba(52, 211, 153, 0.25);
+      padding: 6px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .card {
+      background: var(--surface);
+      backdrop-filter: blur(16px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.45);
+    }
+
+    .input-row {
+      display: flex;
+      gap: 10px;
+    }
+
+    @media (max-width: 560px) {
+      .input-row { flex-direction: column; }
+    }
+
+    input[type="url"] {
+      flex: 1;
+      height: 48px;
+      padding: 0 16px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 0.96rem;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+    }
+
+    input[type="url"]:focus {
+      border-color: var(--accent);
+      background: rgba(255, 255, 255, 0.06);
+      box-shadow: 0 0 0 4px rgba(34, 211, 238, 0.14);
+    }
+
+    button {
+      height: 48px;
+      padding: 0 18px;
+      border-radius: 12px;
+      border: 0;
+      font-weight: 600;
+      font-size: 0.94rem;
+      cursor: pointer;
+      transition: transform 0.14s ease, opacity 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    button:active:not(:disabled) { transform: scale(0.97); }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    .btn-ghost {
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .btn-ghost:hover:not(:disabled) {
+      background: rgba(255, 255, 255, 0.13);
+    }
+
+    .btn-primary {
+      width: 100%;
+      margin-top: 16px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #041017;
+      box-shadow: 0 12px 28px rgba(34, 211, 238, 0.22);
+    }
+
+    .section-label {
+      margin: 20px 0 10px;
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+    }
+
+    .bitrate-group {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      background: var(--surface-2);
+      padding: 6px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+    }
+
+    .bitrate-btn {
+      height: 40px;
+      border-radius: 10px;
+      background: transparent;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .bitrate-btn.active {
+      background: rgba(34, 211, 238, 0.16);
+      color: var(--text);
+      box-shadow: inset 0 0 0 1px rgba(34, 211, 238, 0.45);
+    }
+
+    .meta-card {
+      margin-top: 18px;
+      padding: 14px 16px;
+      border-radius: 14px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      display: none;
+      animation: rise 0.3s ease both;
+    }
+
+    .meta-card.show { display: block; }
+
+    .meta-title {
+      font-weight: 600;
+      font-size: 0.98rem;
+      margin-bottom: 6px;
+    }
+
+    .meta-sub {
+      color: var(--muted);
+      font-size: 0.85rem;
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .status {
+      margin-top: 14px;
+      min-height: 24px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+
+    .status.error { color: var(--danger); }
+    .status.success { color: var(--accent-2); }
+
+    .eq {
+      display: none;
+      align-items: flex-end;
+      gap: 3px;
+      height: 16px;
+    }
+
+    .eq.active { display: inline-flex; }
+
+    .eq span {
+      width: 3px;
+      height: 6px;
+      border-radius: 99px;
+      background: var(--accent);
+      animation: eq 0.9s infinite ease-in-out;
+    }
+    .eq span:nth-child(2) { animation-delay: 0.15s; }
+    .eq span:nth-child(3) { animation-delay: 0.3s; }
+    .eq span:nth-child(4) { animation-delay: 0.45s; }
+
+    @keyframes eq {
+      0%, 100% { height: 5px; opacity: 0.55; }
+      50% { height: 16px; opacity: 1; }
+    }
   </style>
 </head>
 <body>
-  <div class="box">
-    <h1>OnSpotMP3</h1>
-    <form id="convert-form">
-      <div class="row">
-        <input id="yt-url" type="url" placeholder="Paste YouTube link" required />
-        <button type="submit">Get formats</button>
+  <main class="shell">
+    <header class="header">
+      <div class="brand">
+        <div class="logo">♪</div>
+        <div>
+          <h1>OnSpotMP3</h1>
+          <p class="subtitle">Local YouTube metadata &amp; MP3 extractor</p>
+        </div>
       </div>
-    </form>
-    <div id="meta">
-      <div id="video-title" style="font-weight:700;margin-bottom:10px;"></div>
-      <div class="row">
-        <select id="bitrate">
-          <option value="128">128 kbps</option>
-          <option value="192" selected>192 kbps</option>
-          <option value="320">320 kbps</option>
-        </select>
-        <button type="button" class="secondary" id="download-btn">Download MP3</button>
-      </div>
-    </div>
-    <div id="status"></div>
-  </div>
-  <script>
-    const form = document.getElementById("convert-form");
-    const input = document.getElementById("yt-url");
-    const meta = document.getElementById("meta");
-    const titleEl = document.getElementById("video-title");
-    const bitrateEl = document.getElementById("bitrate");
-    const downloadBtn = document.getElementById("download-btn");
-    const statusEl = document.getElementById("status");
+      <span class="pill">Flask · yt-dlp · FFmpeg</span>
+    </header>
 
-    form.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      statusEl.textContent = "Fetching video metadata...";
-      meta.style.display = "none";
-      const res = await fetch("/api/formats", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ url: input.value.trim() }),
+    <section class="card">
+      <div class="input-row">
+        <input id="urlInput" type="url" placeholder="Paste a YouTube, Shorts, or youtu.be link..." autocomplete="off" />
+        <button id="inspectBtn" class="btn-ghost" type="button">Inspect</button>
+      </div>
+
+      <div id="metaCard" class="meta-card">
+        <div id="metaTitle" class="meta-title"></div>
+        <div class="meta-sub">
+          <span id="metaUploader"></span>
+          <span id="metaDuration"></span>
+        </div>
+      </div>
+
+      <div class="section-label">Output Bitrate</div>
+      <div class="bitrate-group" role="group" aria-label="MP3 bitrate">
+        <button class="bitrate-btn" type="button" data-bitrate="128">128 kbps</button>
+        <button class="bitrate-btn active" type="button" data-bitrate="192">192 kbps</button>
+        <button class="bitrate-btn" type="button" data-bitrate="320">320 kbps</button>
+      </div>
+
+      <button id="downloadBtn" class="btn-primary" type="button">Convert &amp; Download MP3</button>
+
+      <div id="statusRow" class="status">
+        <span id="eq" class="eq"><span></span><span></span><span></span><span></span></span>
+        <span id="statusText">Ready. Paste a link to preview or convert.</span>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const urlInput = document.getElementById("urlInput");
+    const inspectBtn = document.getElementById("inspectBtn");
+    const downloadBtn = document.getElementById("downloadBtn");
+    const bitrateButtons = [...document.querySelectorAll(".bitrate-btn")];
+    const metaCard = document.getElementById("metaCard");
+    const metaTitle = document.getElementById("metaTitle");
+    const metaUploader = document.getElementById("metaUploader");
+    const metaDuration = document.getElementById("metaDuration");
+    const statusRow = document.getElementById("statusRow");
+    const statusText = document.getElementById("statusText");
+    const eq = document.getElementById("eq");
+
+    let selectedBitrate = "192";
+
+    bitrateButtons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        bitrateButtons.forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        selectedBitrate = btn.dataset.bitrate;
       });
-      const data = await res.json();
-      if (!res.ok) {
-        statusEl.textContent = data.error || "Failed to fetch metadata.";
-        return;
+    });
+
+    function setStatus(message, mode = "idle") {
+      statusText.textContent = message;
+      statusRow.className = `status ${mode === "idle" ? "" : mode}`.trim();
+      eq.classList.toggle("active", mode === "busy");
+    }
+
+    function formatDuration(seconds) {
+      if (!seconds && seconds !== 0) return "";
+      const mins = Math.floor(seconds / 60);
+      const secs = String(Math.floor(seconds % 60)).padStart(2, "0");
+      return `${mins}:${secs}`;
+    }
+
+    inspectBtn.addEventListener("click", async () => {
+      const url = urlInput.value.trim();
+      if (!url) return setStatus("Paste a YouTube URL first.", "error");
+
+      inspectBtn.disabled = true;
+      setStatus("Fetching metadata...", "busy");
+
+      try {
+        const res = await fetch("/api/formats", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ url }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Could not fetch metadata.");
+
+        metaTitle.textContent = data.title;
+        metaUploader.textContent = data.uploader ? `By ${data.uploader}` : "";
+        metaDuration.textContent = formatDuration(data.duration);
+        metaCard.classList.add("show");
+        setStatus("Metadata loaded. Choose bitrate and convert.", "success");
+      } catch (err) {
+        metaCard.classList.remove("show");
+        setStatus(err.message, "error");
+      } finally {
+        inspectBtn.disabled = false;
       }
-      titleEl.textContent = data.title;
-      meta.style.display = "block";
-      statusEl.textContent = "Ready to convert.";
     });
 
     downloadBtn.addEventListener("click", async () => {
-      statusEl.textContent = "Converting to MP3 with FFmpeg...";
-      const res = await fetch("/api/download", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ url: input.value.trim(), bitrate: bitrateEl.value }),
-      });
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({}));
-        statusEl.textContent = err.error || "Download failed.";
-        return;
+      const url = urlInput.value.trim();
+      if (!url) return setStatus("Paste a YouTube URL first.", "error");
+
+      downloadBtn.disabled = true;
+      inspectBtn.disabled = true;
+      setStatus(`Extracting and encoding ${selectedBitrate} kbps MP3...`, "busy");
+
+      try {
+        const res = await fetch("/api/download", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ url, bitrate: selectedBitrate }),
+        });
+
+        if (!res.ok) {
+          const data = await res.json().catch(() => ({}));
+          throw new Error(data.error || "Conversion failed.");
+        }
+
+        const blob = await res.blob();
+        const disposition = res.headers.get("Content-Disposition") || "";
+        const match = disposition.match(/filename="?([^"]+)"?/i);
+        const filename = match ? match[1] : `onspotmp3-${selectedBitrate}kbps.mp3`;
+
+        const objectUrl = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = objectUrl;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(objectUrl);
+
+        setStatus(`Downloaded ${filename}`, "success");
+      } catch (err) {
+        setStatus(err.message, "error");
+      } finally {
+        downloadBtn.disabled = false;
+        inspectBtn.disabled = false;
       }
-      const blob = await res.blob();
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = "onspotmp3-track.mp3";
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      URL.revokeObjectURL(url);
-      statusEl.textContent = "MP3 downloaded.";
     });
   </script>
 </body>
